@@ -548,6 +548,19 @@ export function getFieldsFromData(data: RowData, fieldOrder: string[]): Field[] 
       }
     }
 
+    // The analyzer accepts comma-grouped digits ("1,000", "1,5") as numbers, but the
+    // parsers stop at the first comma and would store 1. Keep such columns as text.
+    if (
+      [AnalyzerDATA_TYPES.INT, AnalyzerDATA_TYPES.FLOAT, AnalyzerDATA_TYPES.NUMBER].includes(
+        type
+      ) &&
+      analyzerData.some(
+        row => typeof row[field] === 'string' && (row[field] as string).includes(',')
+      )
+    ) {
+      type = AnalyzerDATA_TYPES.STRING;
+    }
+
     // read a column of numbers in scientific notation as real numbers instead of strings
     if (
       type === AnalyzerDATA_TYPES.NUMBER &&

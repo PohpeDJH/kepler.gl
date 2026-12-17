@@ -187,6 +187,38 @@ test('Processor -> getFieldsFromData scientific notation', t => {
   t.end();
 });
 
+test('Processor -> comma-grouped digits stay text instead of truncating at the comma', t => {
+  const grouped = processCsvData('name,pop,ratio\nA,"1,000","1,5"\nB,"12,345","2,5"\nC,7,3');
+  t.deepEqual(
+    grouped.fields.map(f => f.type),
+    [ALL_FIELD_TYPES.string, ALL_FIELD_TYPES.string, ALL_FIELD_TYPES.string],
+    'columns with comma-grouped digits should not be typed as numbers'
+  );
+  t.deepEqual(
+    grouped.rows.map(r => r[1]),
+    ['1,000', '12,345', '7'],
+    'should keep the original text of every value'
+  );
+  t.equal(
+    getFieldsFromData([{pop: '1,000.50'}, {pop: '2,000.25'}], ['pop'])[0].type,
+    ALL_FIELD_TYPES.string,
+    'comma-grouped decimals should not be typed as real'
+  );
+
+  const plain = processCsvData('a,b\n1,2.5\n3,4');
+  t.deepEqual(
+    plain.fields.map(f => f.type),
+    [ALL_FIELD_TYPES.integer, ALL_FIELD_TYPES.real],
+    'plain numbers are still typed as numbers'
+  );
+  t.deepEqual(
+    processRowObject([{pop: '1,000'}, {pop: '12,345'}]).rows,
+    [['1,000'], ['12,345']],
+    'row objects keep comma-grouped text as well'
+  );
+  t.end();
+});
+
 test('Processor -> geometry autodetection in custom columns', t => {
   const point = {type: 'Point', coordinates: [10, 10]};
   const line = {
